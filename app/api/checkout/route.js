@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
+import { query } from "@/lib/db";
 import { getStripe, describeStripeKey } from "@/lib/stripe";
 import { APP_NAME, DEMO_EMAIL, PRO_PRICE_CENTS, siteUrl } from "@/lib/config";
 
@@ -18,10 +19,10 @@ export async function POST() {
 
   try {
     const stripe = getStripe();
-    const session = await stripe.checkout.sessions.create({
+    const params = (customerId) => ({
       mode: "subscription",
       client_reference_id: String(user.id),
-      ...(user.stripe_customer_id ? { customer: user.stripe_customer_id } : { customer_email: user.email }),
+      ...(customerId ? { customer: customerId } : { customer_email: user.email }),
       line_items: [
         {
           quantity: 1,
@@ -36,6 +37,20 @@ export async function POST() {
       success_url: `${siteUrl()}/dashboard?checkout_session={CHECKOUT_SESSION_ID}`,
       cancel_url: `${siteUrl()}/dashboard?checkout=cancelled`,
     });
+
+    let session;
+    try {
+      session = await stripe.checkout.sessions.create(params(user.stripe_customer_id));
+    } catch (err) {
+      // A customer saved in test mode doesn't exist in live mode (or vice versa).
+      // Forget it and start the checkout fresh with the user's email.
+      if (user.stripe_customer_id && err?.code === "resource_missing") {
+        await query("UPDATE users SET stripe_customer_id = NULL WHERE id = $1", [user.id]);
+        session = await stripe.checkout.sessions.create(params(null));
+      } else {
+        throw err;
+      }
+    }
     return NextResponse.json({ url: session.url });
   } catch (err) {
     console.error("Checkout failed:", err);
