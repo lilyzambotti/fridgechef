@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import RateMeal from "./RateMeal";
 
 export default function RecipeCard({ recipe, canSave, savedId: initialSavedId = null, onRemoved }) {
   const [savedId, setSavedId] = useState(initialSavedId);
@@ -38,6 +39,7 @@ export default function RecipeCard({ recipe, canSave, savedId: initialSavedId = 
         <span>🍽 Serves {recipe.servings}</span>
       </div>
       <p className="muted" style={{ fontSize: "0.94rem", margin: 0 }}>{recipe.description}</p>
+      {recipe.personal_note && <p className="personal-note"><span aria-hidden="true">✨</span> {recipe.personal_note}</p>}
 
       {recipe.missing_ingredients?.length > 0 && (
         <>
@@ -55,6 +57,7 @@ export default function RecipeCard({ recipe, canSave, savedId: initialSavedId = 
       <ol>{recipe.steps.map((step, i) => <li key={i}>{step}</li>)}</ol>
 
       <div className="recipe-actions">
+        <RateMeal title={recipe.title} />
         {savedId ? (
           <button className="btn btn-ghost btn-small" onClick={remove} disabled={busy}>★ Saved · Remove</button>
         ) : canSave ? (

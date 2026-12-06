@@ -11,7 +11,7 @@ export default async function SiteHeader() {
   }
 
   return (
-    <header className="site-header">
+    <header className={user ? "site-header signed-in" : "site-header"}>
       <div className="container nav">
         <Link href="/" className="logo">
           <span className="logo-mark" aria-hidden="true">🥕</span>
@@ -21,6 +21,8 @@ export default async function SiteHeader() {
           {user ? (
             <>
               <Link href="/dashboard">Cook</Link>
+              <Link href="/dashboard/plan">Meal plan</Link>
+              <Link href="/dashboard/profile">Profile</Link>
               <Link href="/dashboard/saved">Saved</Link>
               <form action="/api/auth/logout" method="post">
                 <button className="link-button" type="submit">Log out</button>

@@ -3,6 +3,7 @@ import { query } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 import { getUsage } from "@/lib/usage";
 import { generateRecipes, AiError } from "@/lib/ai";
+import { getPersonalContext } from "@/lib/profile";
 
 export const maxDuration = 60;
 
@@ -36,7 +37,8 @@ export async function POST(request) {
   }
 
   try {
-    const result = await generateRecipes({ ingredientsText, preferences, image });
+    const personalContext = await getPersonalContext(user);
+    const result = await generateRecipes({ ingredientsText, preferences, image, personalContext });
     await query(
       "INSERT INTO recipe_searches (user_id, ingredients, result) VALUES ($1, $2, $3)",
       [user.id, ingredientsText || "(photo)", JSON.stringify(result)]
